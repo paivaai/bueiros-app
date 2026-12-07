@@ -57,9 +57,11 @@
   async function fotosPor(l) {
     const out = {};
     for (const f of l.fotos) {
-      const r = await BU.DB.obterFoto(f.id); if (!r || !r.blob) continue;
-      const du = await new Promise((ok, er) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => er(fr.error); fr.readAsDataURL(r.blob); });
-      (out[f.ctx || ''] = out[f.ctx || ''] || []).push(du);
+      try {
+        const r = await BU.DB.obterFoto(f.id); if (!r || !r.blob) continue;
+        const du = await new Promise((ok, er) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => er(fr.error); fr.readAsDataURL(r.blob); });
+        (out[f.ctx || ''] = out[f.ctx || ''] || []).push(du);
+      } catch (e) { /* uma foto ruim não pode derrubar a ficha inteira */ }
     }
     return out;
   }

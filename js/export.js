@@ -25,7 +25,7 @@
     const sn = v => v === true ? 'Sim' : v === false ? 'Não' : '';
 
     sec('Identificação', [
-      ['Código', txt(l.codigo)], ['Situação', txt(l.situacao)], ['Classificação', txt(l.classificacao)], ['Rodovia', txt(l.estrada)],
+      ['Código', txt(l.codigo)], ['Situação', txt(l.situacao)], ['Par do duplicado', l.situacao === 'Duplicado' ? txt(l.parDuplicado) : ''], ['Classificação', txt(l.classificacao)], ['Rodovia', txt(l.estrada)],
       ['Município / UF', [l.municipio, l.estado].filter(Boolean).join(' / ')], ['Km', txt(l.km)], ['Ambiente', txt(l.ambiente)], ['Sentido', txt(l.sentido)],
       ['Pista', txt(l.pistaGe)], ['Lado', txt(l.lado)], ['Data da inspeção', l.data ? U.dataBR(l.data) + (l.hora ? ' ' + l.hora : '') : ''],
       ['Responsável', txt(l.responsavel)], ['Equipe', txt(l.equipe)], ['Observações', txt(l.observacoes)],
@@ -130,7 +130,7 @@
       <div class="kpis">${kpi('TIPO', esc(sigla || '—'))}${kpi('DIÂMETRO', esc(diam))}${kpi('COMPRIMENTO', compr ? esc(compr) + ' m' : '—')}${kpi('VAZÃO MÁX.', cap.ok ? esc(nf(cap.Q, 2)) + ' m³/s' : '—')}${kpi('PRIORIDADE', esc(prio || '—'), urg ? 'urg' : '')}</div>
       ${obsCampo ? `<div class="obs"><small>OBSERVAÇÃO DE CAMPO</small><p>${esc(obsCampo)}</p></div>` : ''}
       <div class="duas"><div>
-        ${cartao('Identificação', `<table class="kv">${linhas([['Código', codigo], ['Situação', l.situacao ? chipEstado0(l.situacao) : '', 1], ['Classificação', txt(l.classificacao)], ['Rodovia', txt(l.estrada)], ['Município / UF', [l.municipio, l.estado].filter(Boolean).join(' / ')], ['Km', txt(l.km)], ['Ambiente', txt(l.ambiente)], ['Sentido · Pista · Lado', [l.sentido, l.pistaGe, l.lado].filter(Boolean).join(' · ')], ['Área privada', ((d.obsPadrao || []).some(t => /[áa]rea (particular|privada)/i.test(t))) ? 'SIM — em área particular' : '']])}</table>`)}
+        ${cartao('Identificação', `<table class="kv">${linhas([['Código', codigo], ['Situação', l.situacao ? chipEstado0(l.situacao) : '', 1], ['Par do duplicado', l.situacao === 'Duplicado' ? txt(l.parDuplicado) : ''], ['Classificação', txt(l.classificacao)], ['Rodovia', txt(l.estrada)], ['Município / UF', [l.municipio, l.estado].filter(Boolean).join(' / ')], ['Km', txt(l.km)], ['Ambiente', txt(l.ambiente)], ['Sentido · Pista · Lado', [l.sentido, l.pistaGe, l.lado].filter(Boolean).join(' · ')], ['Área privada', ((d.obsPadrao || []).some(t => /[áa]rea (particular|privada)/i.test(t))) ? 'SIM — em área particular' : '']])}</table>`)}
         ${cartao('Inspeção', `<table class="kv">${linhas([['Data', l.data ? U.dataBR(l.data) + (l.hora ? ' ' + l.hora : '') : ''], ['Responsável', txt(l.responsavel)], ['Equipe', txt(l.equipe)]])}</table>`)}
       </div><div>
         ${cartao('Localização', `<table class="kv">${linhas([['Referencial', utm], ['Leste (E)', nf(l.leste, 3)], ['Norte (N)', nf(l.norte, 3)], ['Altitude', un(l.altitude, 2, 'm')], ['Latitude', l.latitude != null ? nf(l.latitude, 7) : ''], ['Longitude', l.longitude != null ? nf(l.longitude, 7) : ''], ['Origem', ori ? `<span class="chip med">${esc(ori)}</span>` : '', 1]])}</table>`)}
@@ -140,7 +140,7 @@
       ${l.naoLocalizado ? cartao('Não localizado em campo', `<table class="kv">${linhas([['Motivo', txt(l.naoLocalizado.motivo)], ['Observação', txt(l.naoLocalizado.obs)]])}</table>`) : ''}
       ${capaFoto ? `<figure class="capa-foto"><img src="${capaFoto.dataUrl}" alt=""><figcaption><b>Foto 0 · ${esc(tituloFoto(capaFoto))}</b><small>${esc(subFoto(capaFoto))}</small></figcaption></figure>` : ''}
     </div>${rodape}</div>`;
-    function chipEstado0(s) { return chipEstado(s) || esc(s); }
+    function chipEstado0(s) { return `<span class="chip ${/duplicado|n[ãa]o cadastrado/i.test(s) ? 'med' : 'ok'}">${esc(s)}</span>`; }
 
     /* ---- página 2: corpo, bocas, medições, capacidade, diagnóstico ---- */
     const mont = bo.montante || {}, jus = bo.jusante || {};

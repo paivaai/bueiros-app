@@ -103,6 +103,7 @@
     if (!String(l.responsavel || '').trim()) ob('Vistoriador não identificado', E.GERAL);
     if (l.status === 'nao_localizado') return P;
     if (!l.classificacao) av('Classificação (grota ou greide) não informada', E.GERAL);
+    if (l.situacao === 'Duplicado' && !String(l.parDuplicado || '').trim()) av('Bueiro duplicado sem o par informado (código do outro bueiro)', E.GERAL);
     if (!c.celulas || !c.tipo || !c.material) av('Tipo de bueiro incompleto (nº de linhas, forma e material)', E.GERAL);
     if (l.rtk && l.rtk.alturaAntena == null) av('Altura da antena do RTK não informada', E.GERAL);
     if (!BU.GPS.utmDe(l)) av('Coordenadas não definidas: marque a geratriz inferior das bocas', E.MONT);

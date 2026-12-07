@@ -15,7 +15,7 @@
 
   /* ---------- catálogos (iguais ao HTML de referência) ---------- */
   const Cat = {
-    SITUACAO: ['Cadastrado', 'Não cadastrado', 'Novo em campo'],
+    SITUACAO: ['Cadastrado', 'Não cadastrado', 'Novo em campo', 'Duplicado'],
     CLASSIFICACAO: ['Grota', 'Greide'],
     LINHAS: [[1, 'Simples'], [2, 'Duplo'], [3, 'Triplo'], [4, 'Quádruplo']],
     FORMAS: ['Tubular', 'Celular', 'Lenticular', 'Arco', 'Outra'],
@@ -69,7 +69,7 @@
       origem: 'campo', cadastroId: '', cadastro: null, coordOrigem: null,
       codigo: '', estrada: '', municipio: '', estado: '', km: '', ambiente: '', sentido: '', pistaGe: '', lado: '', data: U.hojeISO(), hora: U.horaAgora(),
       responsavel: '', equipe: 'GFA', observacoes: '',
-      situacao: '', classificacao: '', meta: {},
+      situacao: '', parDuplicado: '', classificacao: '', meta: {},
       leste: null, norte: null, zona: '23', hemisferio: 'S', altitude: null,
       latitude: null, longitude: null, // só para o botão Navegar (derivadas do UTM)
       rtk: { ...RTK_PROJETO, alturaAntena: null },
