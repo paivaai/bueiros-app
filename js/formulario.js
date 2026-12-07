@@ -47,6 +47,7 @@
     return `<div class="card"><h3>Identificação</h3><div class="grid">
         ${campo({ p: 'codigo', label: 'Código (nome no cadastro)', req: true, ph: 'ex.: BU 101 RJ 001+470 N 1', t: 'codigo' })}
         <div class="f"><label>Situação no cadastro</label>${chipsHTML('situacao', Cat.SITUACAO, l.situacao)}</div>
+        ${l.situacao === 'Duplicado' ? `<div class="f"><label for="f-parDuplicado">Par do duplicado <span class="req" title="Obrigatório">*</span></label><input id="f-parDuplicado" type="text" autocomplete="off" list="dl-pares" data-p="parDuplicado" value="${esc(l.parDuplicado || '')}" placeholder="código do outro bueiro (o par)"><datalist id="dl-pares">${((BU.App.S && BU.App.S.lista) || []).filter(x => x.id !== l.id && x.codigo).map(x => `<option value="${esc(x.codigo)}"></option>`).join('')}</datalist><p class="muted small" style="margin:4px 0 0">Informe o bueiro que é o par deste (o outro registro do mesmo bueiro). Escolha da lista ou digite o código.</p></div>` : ''}
         <div class="f"><label>Classificação <span class="req">*</span></label>${chipsHTML('classificacao', Cat.CLASSIFICACAO, l.classificacao)}</div>
         ${vist}
         <div class="f half"><label>Data da vistoria</label><div class="ro">${esc(U.dataBR(l.data) || U.dataBR(U.hojeISO()))}</div></div>

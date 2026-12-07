@@ -313,7 +313,12 @@
         const { data, error } = await sb.from('fotos').select('id,storage_path').eq('bueiro_id', id); erro(error);
         const mapa = new Map(), fila = (data || []).slice();
         await Promise.all(Array.from({ length: 4 }, async () => {
-          for (let f = fila.shift(); f; f = fila.shift()) { const r = await sb.storage.from('fotos').download(f.storage_path); if (!r.error && r.data) mapa.set(f.id, r.data); }
+          for (let f = fila.shift(); f; f = fila.shift()) {
+            for (let t = 0; t < 4; t++) { // até 4 tentativas: falha de rede momentânea não pode deixar a foto de fora
+              try { const r = await sb.storage.from('fotos').download(f.storage_path); if (!r.error && r.data) { mapa.set(f.id, r.data); break; } } catch (e) { /* tenta de novo */ }
+              await new Promise(ok => setTimeout(ok, 400 * (t + 1)));
+            }
+          }
         }));
         return mapa;
       },
