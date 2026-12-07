@@ -378,10 +378,6 @@ ${planta(l, m, A.p1, tin, 'geral')}${planta(l, m, A.p2, tin, 'detalhe')}${perfil
     const E = m.pts.map(p => p.E), N = m.pts.map(p => p.N), e0 = Math.min(...E), e1 = Math.max(...E), n0 = Math.min(...N), n1 = Math.max(...N), ext = Math.max(e1 - e0, n1 - n0, 10);
     const h = Math.min(1.2, Math.max(0.16, ext / 120)); // altura dos textos
     const o = []; const par = (c, v) => o.push(String(c), String(v)); const f = n => (+n).toFixed(3);
-    par(0, 'SECTION'); par(2, 'HEADER'); par(9, '$ACADVER'); par(1, 'AC1009'); par(9, '$INSUNITS'); par(70, 6); par(9, '$PDMODE'); par(70, 35); par(9, '$PDSIZE'); par(40, f(h * 0.7)); par(0, 'ENDSEC');
-    par(0, 'SECTION'); par(2, 'TABLES'); par(0, 'TABLE'); par(2, 'LAYER'); par(70, Object.keys(CAM).length + 1); par(0, 'LAYER'); par(2, '0'); par(70, 0); par(62, 7); par(6, 'CONTINUOUS');
-    for (const k in CAM) { par(0, 'LAYER'); par(2, k); par(70, 0); par(62, CAM[k]); par(6, 'CONTINUOUS'); }
-    par(0, 'ENDTAB'); par(0, 'ENDSEC');
     par(0, 'SECTION'); par(2, 'BLOCKS'); par(0, 'BLOCK'); par(8, '0'); par(2, 'PTO'); par(70, 2); par(10, 0); par(20, 0); par(30, 0); par(3, 'PTO');
     par(0, 'CIRCLE'); par(8, '0'); par(10, 0); par(20, 0); par(30, 0); par(40, 0.25); par(0, 'POINT'); par(8, '0'); par(10, 0); par(20, 0); par(30, 0);
     [['NUM', 'Numero do ponto'], ['COTA', 'Cota'], ['DESC', 'Descricao']].forEach(([t, p], i) => { par(0, 'ATTDEF'); par(8, '0'); par(10, 0.4); par(20, -0.4 - i * 0.9); par(30, 0); par(40, 0.8); par(1, ''); par(3, p); par(2, t); par(70, 1); });
@@ -445,7 +441,36 @@ ${planta(l, m, A.p1, tin, 'geral')}${planta(l, m, A.p2, tin, 'detalhe')}${perfil
     const yc = yT - 5 * linhaH - h * 5, rod = [l.estrada || 'BR-101', l.km ? 'KM ' + kmTxt(l.km) : ''].filter(Boolean).join(' ');
     ['PROJETISTA: GFA', `TITULO: ${rod}`, 'ESTUDOS TOPOGRAFICOS', 'LEVANTAMENTO CADASTRAL DE BUEIRO - PLANTA E PERFIL', `BUEIRO: ${l.codigo || ''}   DATA DO LEVANTAMENTO: ${U.dataBR(l.data)}`, 'CLIENTE: ANTT / ARTERIS FLUMINENSE'].forEach((t, i) => TEXT('PRANCHA_TEXTO', X(sMin), yc - i * h * 2, h * 1.3, t));
     par(0, 'ENDSEC'); par(0, 'EOF');
-    return o.join('\r\n') + '\r\n';
+    /* Cabeçalho e tabelas são escritos por último, porque precisam dos limites reais do desenho ($EXTMIN/$EXTMAX, vista ativa).
+       Sem isso o CAD abre "vazio": as coordenadas UTM (milhões de metros) ficam fora da vista padrão e o Zoom Extents não faz nada. */
+    let bx0 = 1e30, by0 = 1e30, bx1 = -1e30, by1 = -1e30, bz0 = 1e30, bz1 = -1e30, ent = false;
+    for (let i = 0; i + 1 < o.length; i += 2) {
+      const c = o[i], v = o[i + 1];
+      if (c === '2' && v === 'ENTITIES') ent = true; else if (c === '0' && v === 'ENDSEC') ent = false;
+      if (!ent) continue;
+      const n = parseFloat(v); if (!isFinite(n)) continue;
+      if (c === '10' || c === '11' || c === '12' || c === '13') { bx0 = Math.min(bx0, n); bx1 = Math.max(bx1, n); }
+      else if (c === '20' || c === '21' || c === '22' || c === '23') { by0 = Math.min(by0, n); by1 = Math.max(by1, n); }
+      else if (c === '30' || c === '31' || c === '32' || c === '33') { bz0 = Math.min(bz0, n); bz1 = Math.max(bz1, n); }
+    }
+    if (bx0 > bx1) { bx0 = e0; bx1 = e1; by0 = n0; by1 = n1; } if (bz0 > bz1) { bz0 = 0; bz1 = 0; }
+    const bmg = Math.max(bx1 - bx0, by1 - by0, 1) * 0.04, bcx = (bx0 + bx1) / 2, bcy = (by0 + by1) / 2, bvh = Math.max(by1 - by0, (bx1 - bx0) / 1.6) + 2 * bmg;
+    const HD = [], hph = (c, v) => HD.push(String(c), String(v)), hpt = (n, x, y, z) => { hph(n, f(x)); hph(n + 10, f(y)); if (z != null) hph(n + 20, f(z)); };
+    hph(0, 'SECTION'); hph(2, 'HEADER'); hph(9, '$ACADVER'); hph(1, 'AC1009');
+    hph(9, '$INSBASE'); hpt(10, 0, 0, 0); hph(9, '$EXTMIN'); hpt(10, bx0 - bmg, by0 - bmg, bz0); hph(9, '$EXTMAX'); hpt(10, bx1 + bmg, by1 + bmg, bz1);
+    hph(9, '$LIMMIN'); hpt(10, bx0 - bmg, by0 - bmg); hph(9, '$LIMMAX'); hpt(10, bx1 + bmg, by1 + bmg);
+    hph(9, '$VIEWCTR'); hpt(10, bcx, bcy); hph(9, '$VIEWSIZE'); hph(40, f(bvh));
+    hph(9, '$LTSCALE'); hph(40, 1); hph(9, '$TEXTSIZE'); hph(40, f(h)); hph(9, '$INSUNITS'); hph(70, 6); hph(9, '$PDMODE'); hph(70, 35); hph(9, '$PDSIZE'); hph(40, f(h * 0.7)); hph(0, 'ENDSEC');
+    hph(0, 'SECTION'); hph(2, 'TABLES');
+    hph(0, 'TABLE'); hph(2, 'VPORT'); hph(70, 1); hph(0, 'VPORT'); hph(2, '*ACTIVE'); hph(70, 0); hpt(10, 0, 0); hpt(11, 1, 1); hpt(12, bcx, bcy); hpt(13, 0, 0); hpt(14, 1, 1); hpt(15, 0, 0); hph(16, 0); hph(26, 0); hph(36, 1); hph(17, 0); hph(27, 0); hph(37, 0);
+    hph(40, f(bvh)); hph(41, 1.6); hph(42, 50); hph(43, 0); hph(44, 0); hph(50, 0); hph(51, 0); hph(71, 0); hph(72, 100); hph(73, 1); hph(74, 3); hph(75, 0); hph(76, 0); hph(77, 0); hph(78, 0); hph(0, 'ENDTAB');
+    hph(0, 'TABLE'); hph(2, 'LTYPE'); hph(70, 1); hph(0, 'LTYPE'); hph(2, 'CONTINUOUS'); hph(70, 0); hph(3, 'Solid line'); hph(72, 65); hph(73, 0); hph(40, 0); hph(0, 'ENDTAB');
+    hph(0, 'TABLE'); hph(2, 'LAYER'); hph(70, Object.keys(CAM).length + 1); hph(0, 'LAYER'); hph(2, '0'); hph(70, 0); hph(62, 7); hph(6, 'CONTINUOUS');
+    for (const k in CAM) { hph(0, 'LAYER'); hph(2, k); hph(70, 0); hph(62, CAM[k]); hph(6, 'CONTINUOUS'); }
+    hph(0, 'ENDTAB');
+    hph(0, 'TABLE'); hph(2, 'STYLE'); hph(70, 1); hph(0, 'STYLE'); hph(2, 'STANDARD'); hph(70, 0); hph(40, 0); hph(41, 1); hph(50, 0); hph(71, 0); hph(42, f(h)); hph(3, 'txt'); hph(4, ''); hph(0, 'ENDTAB');
+    hph(0, 'ENDSEC');
+    return HD.concat(o).join('\r\n') + '\r\n';
   }
 
   BU.Folha = { preparar, svg, dxf, FOCOS, SW, SH };
